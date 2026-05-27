@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D Interactive Portfolio | Creative Developer</title>
+    <!-- Google Fonts for clean typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            color: white;
+        }
+
+        /* Canvas fills the screen */
+        canvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        /* UI Overlay: content floating above 3D scene */
+        .content {
+            position: relative;
+            z-index: 10;
+            pointer-events: none; /* allows clicking through to canvas for interaction, but we need buttons to work */
+        }
+
+        /* Make specific interactive elements clickable */
+        .interactive, nav a, .social-icons a, .project-card, .btn {
+            pointer-events: auto;
+        }
+
+        /* Header / Navigation */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.5rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            background: rgba(0,0,0,0.3);
+            z-index: 20;
+            box-sizing: border-box;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #a0a0ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        nav a {
+            color: #f0f0f0;
+            text-decoration: none;
+            margin-left: 2rem;
+            font-size: 1rem;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        nav a:hover {
+            color: #c084fc;
+        }
+
+        /* Hero Section */
+        .hero {
+            position: absolute;
+            top: 40%;
+            left: 10%;
+            transform: translateY(-50%);
+            max-width: 550px;
+            z-index: 15;
+            text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin: 0;
+            font-weight: 800;
+            background: linear-gradient(120deg, #ffffff, #c084fc, #60a5fa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-top: 1rem;
+            opacity: 0.9;
+            color: #ddd;
+        }
+
+        .hero .btn {
+            display: inline-block;
+            margin-top: 2rem;
+            padding: 0.8rem 2rem;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            pointer-events: auto;
+            color: white;
+            text-decoration: none;
+        }
+
+        .hero .btn:hover {
+            background: #c084fc;
+            border-color: #c084fc;
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(192,132,252,0.3);
+        }
+
+        /* Projects Section (scrollable) */
+        .projects-section {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 2rem 2rem 3rem 2rem;
+            backdrop-filter: blur(5px);
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            padding-left: 1rem;
+            border-left: 4px solid #c084fc;
+        }
+
+        .projects-container {
+            display: flex;
+            gap: 1.5rem;
+            overflow-x: auto;
+            padding: 1rem 0.5rem;
+            scrollbar-width: thin;
+            scrollbar-color: #c084fc #2d2d3a;
+            pointer-events: auto;
+        }
+
+        .projects-container::-webkit-scrollbar {
+            height: 5px;
+        }
+        .projects-container::-webkit-scrollbar-track {
+            background: #2d2d3a;
+            border-radius: 10px;
+        }
+        .projects-container::-webkit-scrollbar-thumb {
+            background: #c084fc;
+            border-radius: 10px;
+        }
+
+        .project-card {
+            min-width: 260px;
+            background: rgba(20,20,35,0.7);
+            backdrop-filter: blur(8px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            transition: transform 0.3s, border-color 0.3s;
+        }
+
+        .project-card:hover {
+            transform: translateY(-8px);
+            border-color: #c084fc;
+            background: rgba(30,30,50,0.8);
+        }
+
+        .project-card h3 {
+            font-size: 1.4rem;
+            margin: 0 0 0.5rem;
+        }
+
+        .project-card p {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            margin-bottom: 1rem;
+        }
+
+        .tech-tag {
+            display: inline-block;
+            background: rgba(192,132,252,0.3);
+            border-radius: 20px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.7rem;
+            margin-right: 0.5rem;
+        }
+
+        /* Social icons */
+        .social-icons {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            gap: 1rem;
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        .social-icons a {
+            color: white;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: 0.2s;
+            border: 1px solid rgba(255,255,255,0.2);
+            text-decoration: none;
+        }
+
+        .social-icons a:hover {
+            background: #c084fc;
+            transform: translateY(-3px);
+        }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            .hero h1 { font-size: 2.8rem; }
+            .hero { top: 35%; left: 5%; right: 5%; max-width: 90%; }
+            header { padding: 1rem 1.5rem; }
+            nav a { margin-left: 1rem; font-size: 0.8rem; }
+            .projects-section { padding: 1rem; }
+            .section-title { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- UI Overlay -->
+    <div class="content">
+        <header>
+            <div class="logo">✦ NEOVERSE</div>
+            <nav>
+                <a href="#" class="interactive">Work</a>
+                <a href="#" class="interactive">Studio</a>
+                <a href="#" class="interactive">Contact</a>
+            </nav>
+        </header>
+
+        <div class="hero">
+            <h1>Creating <br>Immersive 3D Worlds</h1>
+            <p>I'm Alex Rivera — a creative developer blending code, art, and interaction. <br>Explore my portfolio in a dynamic spatial environment.</p>
+            <a href="#" class="btn interactive">View Projects ↓</a>
+        </div>
+
+        <div class="projects-section">
+            <div class="section-title">Featured Work</div>
+            <div class="projects-container interactive">
+                <div class="project-card" data-project="0">
+                    <h3>Cosmic Voyager</h3>
+                    <p>Interactive WebGL journey through nebulae and stars. Real-time particle system & post-processing.</p>
+                    <div><span class="tech-tag">Three.js</span><span class="tech-tag">Shader</span></div>
+                </div>
+                <div class="project-card" data-project="1">
+                    <h3>Neo Tokyo</h3>
+                    <p>Procedural cityscape with dynamic lighting and reflections. Fully optimized for 60fps.</p>
+                    <div><span class="tech-tag">React Three Fiber</span><span class="tech-tag">GSAP</span></div>
+                </div>
+                <div class="project-card" data-project="2">
+                    <h3>Fluid Forms</h3>
+                    <p>Generative art installation using signed distance fields and real-time audio reactivity.</p>
+                    <div><span class="tech-tag">WebGL</span><span class="tech-tag">Tone.js</span></div>
+                </div>
+                <div class="project-card" data-project="3">
+                    <h3>Meta Gallery</h3>
+                    <p>Virtual exhibition space with ray-casted interactions and floating UI panels.</p>
+                    <div><span class="tech-tag">Three.js</span><span class="tech-tag">Raycaster</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="social-icons">
+            <a href="#" class="interactive">🐦</a>
+            <a href="#" class="interactive">📷</a>
+            <a href="#" class="interactive">💻</a>
+        </div>
+    </div>
+
+    <!-- Import Three.js core and add-ons -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        
+        // --- Setup Scene, Camera, Renderer ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x030318);
+        scene.fog = new THREE.FogExp2(0x030318, 0.008); // subtle fog for depth
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(3, 2, 8);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        // --- Post Processing (Bloom for dreamy effect) ---
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.3, 0.85);
+        bloomPass.threshold = 0.1;
+        bloomPass.strength = 0.6;
+        bloomPass.radius = 0.5;
+        const effectComposer = new EffectComposer(renderer);
+        effectComposer.addPass(renderScene);
+        effectComposer.addPass(bloomPass);
+
+        // --- Controls for slight interactivity (auto rotate optional but we set to enable user drag) ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.2;
+        controls.enableZoom = true;
+        controls.enablePan = false;
+        controls.zoomSpeed = 0.8;
+        controls.target.set(0, 0.5, 0);
+        
+        // --- Lights ---
+        // Ambient
+        const ambientLight = new THREE.AmbientLight(0x22223b);
+        scene.add(ambientLight);
+        // Main directional light
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(2, 5, 3);
+        scene.add(dirLight);
+        // Back rim light (purple)
+        const rimLight = new THREE.PointLight(0xaa66ff, 0.8);
+        rimLight.position.set(-2, 1, -3);
+        scene.add(rimLight);
+        // Fill light warm
+        const fillLight = new THREE.PointLight(0xffaa66, 0.5);
+        fillLight.position.set(1, 2, 2);
+        scene.add(fillLight);
+        
+        // Dynamic floating orbs for atmosphere
+        const pointLight2 = new THREE.PointLight(0x6a4eff, 0.6);
+        pointLight2.position.set(2, 1, 1);
+        scene.add(pointLight2);
+        
+        // --- Central Hero Object: Abstract Geometric Sculpture ---
+        const group = new THREE.Group();
+        
+        // Icosahedron with wireframe and inner glow
+        const geometryIco = new THREE.IcosahedronGeometry(0.9, 0);
+        const materialIco = new THREE.MeshStandardMaterial({ color: 0x8a6eff, roughness: 0.2, metalness: 0.8, emissive: 0x331c66, emissiveIntensity: 0.4 });
+        const coreMesh = new THREE.Mesh(geometryIco, materialIco);
+        group.add(coreMesh);
+        
+        // Outer ring torus knot
+        const knotGeo = new THREE.TorusKnotGeometry(1.2, 0.12, 200, 32, 3, 4);
+        const knotMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x6a0dad, emissiveIntensity: 0.3, metalness: 0.9, roughness: 0.2 });
+        const knot = new THREE.Mesh(knotGeo, knotMat);
+        group.add(knot);
+        
+        // Floating orbs around the sculpture
+        const orbCount = 12;
+        const orbs = [];
+        for (let i = 0; i < orbCount; i++) {
+            const orbGeo = new THREE.SphereGeometry(0.12, 16, 16);
+            const orbMat = new THREE.MeshStandardMaterial({ color: 0xbf7af0, emissive: 0x5a2a8c, emissiveIntensity: 0.5 });
+            const orb = new THREE.Mesh(orbGeo, orbMat);
+            const angle = (i / orbCount) * Math.PI * 2;
+            const radius = 1.55;
+            orb.userData = { angle, radius, speed: 0.5 + Math.random() * 0.5, yOffset: Math.sin(angle * 2) * 0.3 };
+            orb.position.x = Math.cos(angle) * radius;
+            orb.position.z = Math.sin(angle) * radius;
+            orb.position.y = Math.sin(angle * 2) * 0.4;
+            group.add(orb);
+            orbs.push(orb);
+        }
+        
+        // Extra floating particles ring
+        const particleRingCount = 300;
+        const particlePositions = [];
+        const particleRingGeo = new THREE.BufferGeometry();
+        const positionsArray = new Float32Array(particleRingCount * 3);
+        for (let i = 0; i < particleRingCount; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 1.9;
+            const x = r * Math.sin(phi) * Math.cos(theta);
+            const y = r * Math.sin(phi) * Math.sin(theta) * 0.7;
+            const z = r * Math.cos(phi);
+            positionsArray[i*3] = x;
+            positionsArray[i*3+1] = y;
+            positionsArray[i*3+2] = z;
+            particlePositions.push({ x, y, z, originalX: x, originalY: y, originalZ: z, speed: 0.005 + Math.random() * 0.01 });
+        }
+        particleRingGeo.setAttribute('position', new THREE.BufferAttribute(positionsArray, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0xb77eff, size: 0.045, transparent: true, blending: THREE.AdditiveBlending });
+        const particleSystem = new THREE.Points(particleRingGeo, particleMat);
+        group.add(particleSystem);
+        
+        scene.add(group);
+        
+        // --- Floating Stars Field (Background) ---
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 1800;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 200;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 100;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 80 - 40;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending });
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+        
+        // Additional glowing nebula effect: simple transparent sphere with texture? Not needed - add floating particles dust
+        const dustCount = 800;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPositions = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+            dustPositions[i*3] = (Math.random() - 0.5) * 25;
+            dustPositions[i*3+1] = (Math.random() - 0.5) * 12;
+            dustPositions[i*3+2] = (Math.random() - 0.5) * 15 - 5;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+        const dustMat = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.03, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending });
+        const dustField = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustField);
+        
+        // --- Ground subtle grid disc (to give a sense of floor) ---
+        const gridHelper = new THREE.GridHelper(20, 30, 0xaa88ff, 0x553388);
+        gridHelper.position.y = -1.4;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.2;
+        scene.add(gridHelper);
+        
+        const reflectiveDiscGeo = new THREE.CircleGeometry(3.5, 24);
+        const discMat = new THREE.MeshStandardMaterial({ color: 0x191938, roughness: 0.6, metalness: 0.3, transparent: true, opacity: 0.3, side: THREE.DoubleSide });
+        const disc = new THREE.Mesh(reflectiveDiscGeo, discMat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.y = -1.35;
+        scene.add(disc);
+        
+        // --- Animation Loop & variable updates ---
+        let time = 0;
+        
+        // Simple interaction: slight scaling pulse on central mesh
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.012;
+            
+            // Rotate central group elegantly
+            group.rotation.y = time * 0.2;
+            group.rotation.x = Math.sin(time * 0.17) * 0.1;
+            group.rotation.z = Math.cos(time * 0.23) * 0.07;
+            
+            // Animate orbiting spheres
+            orbs.forEach((orb, idx) => {
+                const data = orb.userData;
+                const newAngle = data.angle + time * 0.8;
+                const rad = data.radius;
+                orb.position.x = Math.cos(newAngle) * rad;
+                orb.position.z = Math.sin(newAngle) * rad;
+                orb.position.y = Math.sin(newAngle * 1.5) * 0.5;
+            });
+            
+            // Animate particles ring: gentle wave motion along y
+            const positionsAttr = particleRingGeo.attributes.position;
+            const array = positionsAttr.array;
+            for (let i = 0; i < particleRingCount; i++) {
+                const origX = particlePositions[i].originalX;
+                const origY = particlePositions[i].originalY;
+                const origZ = particlePositions[i].originalZ;
+                const waveY = Math.sin(time * 1.2 + origX * 2 + origZ * 1.5) * 0.08;
+                array[i*3+1] = origY + waveY;
+            }
+            positionsAttr.needsUpdate = true;
+            
+            // Rotate stars slowly
+            stars.rotation.y += 0.0005;
+            stars.rotation.x += 0.0003;
+            dustField.rotation.y += 0.0002;
+            
+            // Pulse light intensity
+            const intensity = 0.6 + Math.sin(time * 1.8) * 0.2;
+            pointLight2.intensity = intensity;
+            rimLight.intensity = 0.7 + Math.sin(time * 1.2) * 0.2;
+            
+            // Core material emissive pulse
+            const pulse = 0.4 + Math.sin(time * 2.5) * 0.15;
+            materialIco.emissiveIntensity = pulse;
+            knotMat.emissiveIntensity = 0.25 + Math.sin(time * 1.4) * 0.1;
+            
+            // Control auto-rotate based on user drag - if user interacts, auto-rotate temporarily disabled? But OrbitControls supports autoRotate
+            // We'll keep autoRotate true but if user drags it pauses momentarily, but we will not override. For better UX, we keep as is.
+            controls.update();
+            
+            // Render via effect composer
+            effectComposer.render();
+        }
+        
+        animate();
+        
+        // --- Simple responsive resize ---
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            effectComposer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // --- Interactive message on project cards (console log & gentle animation) ---
+        const projectCards = document.querySelectorAll('.project-card');
+        projectCards.forEach((card, index) => {
+            card.addEventListener('click', () => {
+                const titles = ['Cosmic Voyager', 'Neo Tokyo', 'Fluid Forms', 'Meta Gallery'];
+                console.log(`✨ Opening project: ${titles[index]} — immersive 3D experience details.`);
+                // optional: simple alert or you could integrate with modal, but just subtle console feedback.
+                // visual feedback: slight scale pop
+                card.style.transform = 'scale(0.98)';
+                setTimeout(() => { card.style.transform = ''; }, 150);
+                // Bloom strength pop effect for fun
+                bloomPass.strength = 1.0;
+                setTimeout(() => { bloomPass.strength = 0.6; }, 200);
+            });
+        });
+        
+        // Interaction for nav buttons (smooth scroll simulation)
+        const navLinks = document.querySelectorAll('nav a, .hero .btn');
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                // Scroll to projects section smoothly
+                const projectsSection = document.querySelector('.projects-section');
+                if(projectsSection) {
+                    projectsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                // Also change camera focus? Not needed, but we can do a quick camera target shift
+                controls.target.set(0, 0.5, 0);
+                // small animation: intensify bloom for a split second as feedback
+                bloomPass.strength = 0.9;
+                setTimeout(() => { bloomPass.strength = 0.6; }, 300);
+            });
+        });
+        
+        // Social icons console feedback
+        const socials = document.querySelectorAll('.social-icons a');
+        socials.forEach(icon => {
+            icon.addEventListener('click', (e) => {
+                e.preventDefault();
+                console.log('🔮 Connect with the artist: social media coming soon!');
+            });
+        });
+        
+        // tooltip style addition: small log intro
+        console.log('3D Portfolio — ready | Drag to orbit | Scroll to zoom');
+    </script>
+</body>
+</html>
